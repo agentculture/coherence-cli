@@ -139,7 +139,8 @@ meaning moves between versions. Bare `coherence meaning` prints this overview.
 
 - `0` success
 - `1` user error (bad artifact path; `trend` given fewer than 2 files)
-- `2` environment error (the embedding endpoint is unreachable — authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
+- `2` environment error (the embedding endpoint is unreachable — authenticated
+  endpoints need `COHERENCE_EMBED_API_KEY`)
 
 ## See also
 
