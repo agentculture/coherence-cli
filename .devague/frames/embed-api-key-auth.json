@@ -1,0 +1,410 @@
+{
+  "slug": "embed-api-key-auth",
+  "title": "embed-api-key-auth",
+  "schema_version": 6,
+  "status": "exported",
+  "created": "2026-12-20T19:20:54Z",
+  "updated": "2026-12-20T19:57:51Z",
+  "claims": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "coherence can authenticate to an OpenAI-compatible embeddings endpoint \u2014 set COHERENCE_EMBED_API_KEY and meaning/investiture send it as a Bearer token",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h9",
+          "text": "the shipped behavior is exactly: COHERENCE_EMBED_API_KEY unset => no Authorization header (unchanged); set => 'Authorization: Bearer <key>' sent to {COHERENCE_EMBED_URL}/embeddings",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "Add _embed_api_key() resolver in coherence/meaning/embed.py; in embed_texts add 'Authorization: Bearer <key>' header only when set; extend tests/test_meaning_embed.py (header present/absent); document in README.md, coherence/explain/catalog.py, CHANGELOG.md; run full pytest suite",
+      "revisions": []
+    },
+    {
+      "id": "c2",
+      "kind": "requirement",
+      "text": "embed_texts in coherence/meaning/embed.py is the only place that POSTs to the embeddings endpoint and sends no auth header; a COHERENCE_EMBED_API_KEY resolver sending 'Authorization: Bearer' when set (unset = no header) auths every embedding verb, since meaning/score, compare, trend, investiture/score, compare and assess all call embed_texts",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h1",
+          "text": "with COHERENCE_EMBED_API_KEY unset, embed_texts sends no Authorization header and requests are byte-identical to today; all existing tests pass unchanged",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "add _embed_api_key() reading COHERENCE_EMBED_API_KEY at call time; in embed_texts set headers['Authorization'] = f'Bearer {key}' only when non-empty",
+      "revisions": []
+    },
+    {
+      "id": "c3",
+      "kind": "boundary",
+      "text": "frames/provenance.py build_frame records only embedding_model + embedding_endpoint (via _embed_model/_embed_url); the API key must never enter the frame \u2014 provenance is the semantic gauge, not a credential store",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h2",
+          "text": "build_frame output and the frame JSON never contain the API key \u2014 verified by a test asserting no secret material in provenance",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "keep _embed_api_key out of build_frame; add a test that asserts the frame JSON contains no COHERENCE_EMBED_API_KEY value",
+      "revisions": []
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "tests/test_meaning_embed.py (offline MockTransport) gains cases: Bearer header present when COHERENCE_EMBED_API_KEY is set, absent when unset; the existing 401 test becomes a success with a key",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h3",
+          "text": "new tests run offline via httpx.MockTransport with no network calls; the existing 401 test is repurposed as the success-with-key case",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "extend _clear_env in tests/test_meaning_embed.py to clear COHERENCE_EMBED_API_KEY; add test_header_sent_when_key_set / test_no_header_when_unset; rerun the 401 test with a key",
+      "revisions": []
+    },
+    {
+      "id": "c5",
+      "kind": "requirement",
+      "text": "README.md (documents COHERENCE_EMBED_URL/MODEL), coherence/explain/catalog.py and CHANGELOG.md document the new COHERENCE_EMBED_API_KEY variable",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h4",
+          "text": "docs mention the env var name and semantics only \u2014 no secret values or key material anywhere in the repo",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "add a COHERENCE_EMBED_API_KEY section next to COHERENCE_EMBED_URL/MODEL in README.md; mirror in coherence/explain/catalog.py; add a CHANGELOG.md entry per repo convention",
+      "revisions": []
+    },
+    {
+      "id": "c6",
+      "kind": "non_goal",
+      "text": "the sibling colleague/lobes package (lobes.embed_env injects COHERENCE_EMBED_URL/MODEL) is a separate repo, NOT changed by this PR; wiring the key through it is a follow-up",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c7",
+      "kind": "decision",
+      "text": "Auth scheme: fixed 'Authorization: Bearer <key>' \u2014 OpenAI-compatible; covers the mesh gateway and Google's OpenAI-compat /v1/embeddings endpoint",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c8",
+      "kind": "decision",
+      "text": "Secret source: COHERENCE_EMBED_API_KEY read from the environment, mirroring COHERENCE_EMBED_URL/MODEL/TIMEOUT",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c9",
+      "kind": "audience",
+      "text": "operators of coherence embedding verbs (meaning/score,compare,trend, investiture/score,compare, assess) who point COHERENCE_EMBED_URL at an authenticated OpenAI-compatible endpoint \u2014 the mesh gateway and Google's OpenAI-compat /v1/embeddings \u2014 and need the CLI to authenticate",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h5",
+          "text": "a user setting COHERENCE_EMBED_API_KEY to the gateway key gets 200 from localhost:8001 /v1/embeddings; without it, 401",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "live check: POST http://localhost:8001/v1/embeddings with the gateway key as Bearer -> 200; without -> 401 (already verified 2026-12)",
+      "revisions": []
+    },
+    {
+      "id": "c10",
+      "kind": "before_state",
+      "text": "embed_texts POSTs {model,input} with no Authorization header, so any request to an authenticated /v1/embeddings endpoint returns 401; there is no supported way to supply a secret from the environment",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h6",
+          "text": "reading coherence/meaning/embed.py confirms no auth header and no key resolver exist today",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "verify against coherence/meaning/embed.py as it stands on main: httpx.Client.post with json={model,input} and no headers",
+      "revisions": []
+    },
+    {
+      "id": "c11",
+      "kind": "after_state",
+      "text": "setting COHERENCE_EMBED_API_KEY makes embed_texts send 'Authorization: Bearer <key>' and authenticated embedding calls succeed; leaving it unset leaves requests byte-identical to today (no header), so existing unauthenticated embedders are unaffected",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h7",
+          "text": "with the env var set, requests carry Authorization: Bearer <key>; unset leaves the request identical to pre-change (no header)",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "diff request headers before/after: unset env -> no Authorization header; set -> 'Authorization: Bearer <key>'",
+      "revisions": []
+    },
+    {
+      "id": "c12",
+      "kind": "success_signal",
+      "text": "an offline MockTransport test proves the Bearer header is present when COHERENCE_EMBED_API_KEY is set and absent when unset; a live gateway call returns 200 with a key and 401 without one; the full test suite passes",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h8",
+          "text": "pytest suite passes including the new header tests; live gateway returns 200 with a key and 401 without",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "run pytest (full suite) green; then the live gateway 200/401 check above",
+      "revisions": []
+    },
+    {
+      "id": "c13",
+      "kind": "requirement",
+      "text": "on a 401/403 the EmbedUnavailable message must name COHERENCE_EMBED_API_KEY as an actionable hint alongside COHERENCE_EMBED_URL/MODEL (today it names only URL/MODEL \u2014 coherence/meaning/embed.py HTTPStatusError branch); the existing 401 test asserts the new hint",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h10",
+          "text": "the 401/403 message names COHERENCE_EMBED_API_KEY and contains no key material; the updated test asserts both",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "extend the HTTPStatusError branch message; update test_401_response_raises_embed_unavailable_naming_env_vars to also assert COHERENCE_EMBED_API_KEY in message",
+      "revisions": []
+    },
+    {
+      "id": "c14",
+      "kind": "boundary",
+      "text": "the wrapped exception must not leave the key reachable: httpx.HTTPStatusError.request.headers retains the Authorization header (probe: exc.request.headers.get('authorization') returns the key), and embed_texts chains it via 'from exc' \u2014 on 401/403 do not chain the raw status error (or strip its request), so no consumer inspecting __cause__ can read the secret",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h11",
+          "text": "no exception path exposes the Authorization header value: verified by a test that inspects EmbedUnavailable.__cause__ (when present) and the formatted traceback for the fake key",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "on 401/403 re-raise without 'from exc' (or chain a sanitized error); add a test asserting the fake key string appears nowhere in str()/traceback of the raised EmbedUnavailable",
+      "revisions": []
+    },
+    {
+      "id": "c15",
+      "kind": "requirement",
+      "text": "an empty or whitespace-only COHERENCE_EMBED_API_KEY is treated as unset (no Authorization header), matching the 'only when non-empty' rule; tested for both '' and '   '",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h12",
+          "text": "'' and whitespace-only values produce zero Authorization headers in the mock-transport request",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "parametrize the no-header test over unset, '', '   '",
+      "revisions": []
+    },
+    {
+      "id": "c16",
+      "kind": "boundary",
+      "text": "a key containing CR/LF or other control characters must never be sent as a header value (header injection); httpx does not reliably reject it under MockTransport (probe posted 'Bearer bad\\nkey' without raising) \u2014 the resolver rejects or strips control characters before building the header",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h13",
+          "text": "a key containing \\r or \\n never reaches client.post; the resolver raises EmbedUnavailable (exit 2) naming the variable instead",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "validate the key in _embed_api_key/embed_texts: reject control characters before header construction; test with 'bad\\nkey'",
+      "revisions": []
+    },
+    {
+      "id": "c17",
+      "kind": "requirement",
+      "text": "the key is applied per-request (headers= on client.post), never set on the httpx.Client: probe showed request-level headers win over client-level, and a caller-supplied client must keep its own configuration untouched",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h14",
+          "text": "a caller-supplied client's own headers are unmodified after embed_texts returns, and the request still carries the Bearer header",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "pass headers= to client.post only; test with a pre-built client carrying a sentinel header",
+      "revisions": []
+    },
+    {
+      "id": "c18",
+      "kind": "requirement",
+      "text": "the exit-2 actionable hints in coherence/cli/_commands/meaning.py (L51) and investiture.py (L51) and the explain catalog entries naming COHERENCE_EMBED_URL/MODEL also mention COHERENCE_EMBED_API_KEY, so an auth failure points at the right knob",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h15",
+          "text": "help text and catalog entries mention the variable name only \u2014 never a value",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "edit meaning.py/investiture.py L51 hint strings and the catalog embed entries; grep the repo for accidental key values",
+      "revisions": []
+    }
+  ],
+  "open_vagueness": [
+    {
+      "id": "v1",
+      "text": "non-Bearer auth schemes on other OpenAI-compatible embed servers (e.g. x-api-key style) are out of scope per decision c7; residual risk if a future consumer points COHERENCE_EMBED_URL at such a server",
+      "kind": "unknown_nonblocking",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    }
+  ],
+  "scope_entries": [
+    {
+      "id": "s1",
+      "surface": "coherence/meaning/embed.py",
+      "finding": "embed_texts (L79-118) POSTs {model,input} to {COHERENCE_EMBED_URL}/embeddings with no auth; resolvers _embed_url/_embed_model/_embed_timeout read env at call time \u2014 this is the single injection point for a COHERENCE_EMBED_API_KEY -> Authorization: Bearer header",
+      "seeds": [
+        "c2"
+      ]
+    },
+    {
+      "id": "s2",
+      "surface": "coherence/frames/provenance.py",
+      "finding": "build_frame (L107-113) assembles only embedding_model + embedding_endpoint from _embed_model/_embed_url; a new _embed_api_key resolver must stay OUT of the frame so no secret is recorded",
+      "seeds": [
+        "c3"
+      ]
+    },
+    {
+      "id": "s3",
+      "surface": "tests/test_meaning_embed.py",
+      "finding": "offline httpx.MockTransport harness; _clear_env clears URL+MODEL only \u2014 add COHERENCE_EMBED_API_KEY to it and assert the Bearer header present/absent; existing test_401 path is the success-with-key case",
+      "seeds": [
+        "c4"
+      ]
+    },
+    {
+      "id": "s4",
+      "surface": "README.md + coherence/explain/catalog.py + CHANGELOG.md",
+      "finding": "README documents COHERENCE_EMBED_URL/MODEL and the lobes embedder role (~L177-186); explain/catalog.py and CHANGELOG.md describe the embed dependency \u2014 all three need the new COHERENCE_EMBED_API_KEY var",
+      "seeds": [
+        "c5"
+      ]
+    },
+    {
+      "id": "s5",
+      "surface": "colleague/lobes (sibling repo)",
+      "finding": "lobes.embed_env (colleague package) injects COHERENCE_EMBED_URL/MODEL from the mesh and colleague.coherence shells out to this CLI \u2014 wiring a key through it is a separate repo/PR, not this one",
+      "seeds": [
+        "c6"
+      ]
+    },
+    {
+      "id": "s6",
+      "surface": "challenge pass / logging lens: coherence/meaning/ + cli/_errors.py",
+      "finding": "no logging module or print of request state anywhere in the embed path \u2014 nothing logs headers; clean pass, residual risk only if a future change adds request logging",
+      "seeds": []
+    },
+    {
+      "id": "s7",
+      "surface": "challenge pass / concurrency lens: embed_texts",
+      "finding": "stateless function; env read at call time; no shared mutable state or file writes \u2014 clean pass",
+      "seeds": []
+    },
+    {
+      "id": "s8",
+      "surface": "challenge pass / reversibility lens: env-config",
+      "finding": "rollback = unset COHERENCE_EMBED_API_KEY; requests return byte-identical to pre-change (c11/h7) \u2014 clean pass, no migration or state to undo",
+      "seeds": []
+    },
+    {
+      "id": "s9",
+      "surface": "challenge pass / adjacent-systems lens: eidetic package",
+      "finding": "embed.py docstring says the client 'mirrors eidetic's embed gear' \u2014 eidetic is a separate package with its own embed client and EIDETIC_EMBED_MODEL; giving it key support is a follow-up PR, out of scope here",
+      "seeds": []
+    }
+  ],
+  "lapses": [],
+  "obligations": []
+}

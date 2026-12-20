@@ -26,6 +26,8 @@ reach for the embeddings endpoint.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from coherence.frames.provenance import build_frame
@@ -78,6 +80,25 @@ def test_build_frame_reflects_monkeypatched_env_overrides(
 
     assert frame["embedding_model"] == "acme/custom-embed"
     assert frame["embedding_endpoint"] == "http://embed.internal:9000/v1"
+
+
+def test_build_frame_never_records_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The frame is the semantic gauge, not a credential store: with a key
+    configured, the emitted frame block must contain no secret material."""
+    _clear_env(monkeypatch)
+    secret = "sk-frame-must-not-record"
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", secret)
+
+    frame = build_frame(
+        anchor_set="meaning-v1",
+        projection_method="contrastive_axis",
+        score_type="model_relative_anchor_defined_projection",
+    )
+
+    dumped = json.dumps(frame, sort_keys=True)
+    assert secret not in dumped
+    # the frame block carries exactly the documented keys — nothing else
+    assert set(frame) == _FRAME_KEYS
 
 
 def test_build_frame_resolves_env_at_call_time_not_import_time(

@@ -178,6 +178,22 @@ environment error — an unreachable embedding endpoint makes `score` exit `2`
 with a hint naming `COHERENCE_EMBED_URL`, while the offline diagnostics still
 run.
 
+### Authenticated endpoints
+
+Set `COHERENCE_EMBED_API_KEY` and every embeddings request sends it as
+`Authorization: Bearer <key>` (OpenAI-compatible — this is what the mesh
+gateway and Google's OpenAI-compat `/v1/embeddings` endpoint expect). The key
+is read from the environment at call time, mirroring `COHERENCE_EMBED_URL` /
+`COHERENCE_EMBED_MODEL` / `COHERENCE_EMBED_TIMEOUT`. Leaving it unset (or
+empty) sends no auth header — requests are byte-identical to the
+unauthenticated case.
+
+The key is a secret: it is never logged, never recorded in a measurement
+frame (the frame block carries only the model and endpoint), and never
+interpolated into an error message — a `401`/`403` names the variable as the
+fix, and a key containing control characters is rejected before any request
+is sent.
+
 ### Reference deployment
 
 The lobes gateway serves an `embedder` role, discoverable via `GET /capabilities`

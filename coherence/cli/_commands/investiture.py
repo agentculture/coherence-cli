@@ -49,7 +49,8 @@ from coherence.meaning import EmbedUnavailable
 
 _EMBED_REMEDIATION = (
     "point COHERENCE_EMBED_URL (and COHERENCE_EMBED_MODEL) at a reachable "
-    "OpenAI-compatible /v1/embeddings endpoint"
+    "OpenAI-compatible /v1/embeddings endpoint; if the endpoint requires "
+    "authentication, set COHERENCE_EMBED_API_KEY"
 )
 
 

@@ -139,7 +139,8 @@ meaning moves between versions. Bare `coherence meaning` prints this overview.
 
 - `0` success
 - `1` user error (bad artifact path; `trend` given fewer than 2 files)
-- `2` environment error (the embedding endpoint is unreachable)
+- `2` environment error (the embedding endpoint is unreachable — authenticated
+  endpoints need `COHERENCE_EMBED_API_KEY`)
 
 ## See also
 
@@ -172,7 +173,7 @@ the always-available offline diagnostics.
 
 - `0` success
 - `1` file not found (bad artifact path)
-- `2` embedding endpoint unreachable
+- `2` embedding endpoint unreachable (authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 """
 
 _MEANING_COMPARE = """\
@@ -199,7 +200,7 @@ yields all-zero deltas.
 
 - `0` success
 - `1` file not found (either artifact path is bad)
-- `2` embedding endpoint unreachable
+- `2` embedding endpoint unreachable (authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 """
 
 _MEANING_TREND = """\
@@ -229,7 +230,7 @@ significant; differences are taken between consecutive entries.
 
 - `0` success
 - `1` fewer than 2 files supplied, or a file was not found
-- `2` embedding endpoint unreachable
+- `2` embedding endpoint unreachable (authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 """
 
 
@@ -570,7 +571,8 @@ never a literal soul. Bare `coherence investiture` prints this overview.
 - `0` success
 - `1` user error (bad artifact path)
 - `2` environment error (the embedding endpoint is unreachable — investiture
-  derives from meaning, so it shares meaning's embedding dependency)
+  derives from meaning, so it shares meaning's embedding dependency;
+  authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 
 ## See also
 
@@ -613,7 +615,7 @@ explicit `null` (genuinely unmeasured, never a fabricated zero).
 
 - `0` success
 - `1` file not found (bad artifact path)
-- `2` embedding endpoint unreachable
+- `2` embedding endpoint unreachable (authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 """
 
 _INVESTITURE_COMPARE = """\
@@ -642,7 +644,7 @@ delta).
 
 - `0` success
 - `1` file not found (either artifact path is bad)
-- `2` embedding endpoint unreachable
+- `2` embedding endpoint unreachable (authenticated endpoints need `COHERENCE_EMBED_API_KEY`)
 """
 
 _FRAMES = """\

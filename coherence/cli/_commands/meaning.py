@@ -49,7 +49,8 @@ from coherence.meaning.trend import trend
 
 _EMBED_REMEDIATION = (
     "point COHERENCE_EMBED_URL (and COHERENCE_EMBED_MODEL) at a reachable "
-    "OpenAI-compatible /v1/embeddings endpoint"
+    "OpenAI-compatible /v1/embeddings endpoint; if the endpoint requires "
+    "authentication, set COHERENCE_EMBED_API_KEY"
 )
 _MISSING_FILE_REMEDIATION = "check that the artifact path exists and is a readable UTF-8 file"
 _DIRECTORY_REMEDIATION = "pass a path to a file, not a directory"

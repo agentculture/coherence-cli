@@ -7,6 +7,7 @@ These tests never touch the network: every request is served by an injected
 from __future__ import annotations
 
 import json
+import traceback
 
 import httpx
 import pytest
@@ -24,6 +25,7 @@ from coherence.meaning.embed import (
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("COHERENCE_EMBED_URL", raising=False)
     monkeypatch.delenv("COHERENCE_EMBED_MODEL", raising=False)
+    monkeypatch.delenv("COHERENCE_EMBED_API_KEY", raising=False)
 
 
 def test_returns_one_vector_per_input_from_mocked_200(
@@ -168,7 +170,139 @@ def test_401_response_raises_embed_unavailable_naming_env_vars(
     message = str(excinfo.value)
     assert "COHERENCE_EMBED_URL" in message
     assert "COHERENCE_EMBED_MODEL" in message
+    # an auth failure must point at the key variable as the actionable fix
+    assert "COHERENCE_EMBED_API_KEY" in message
+    # no key configured -> the raw status error is still chained (nothing to leak)
     assert isinstance(excinfo.value.__cause__, httpx.HTTPStatusError)
+
+
+# --- COHERENCE_EMBED_API_KEY: Bearer auth ---------------------------------
+
+
+def test_bearer_header_sent_when_key_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", "test-key-123")
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["auth"] = request.headers.get("authorization")
+        return httpx.Response(200, json={"data": [{"embedding": [1.0]}]})
+
+    vectors = embed_texts(["x"], transport=httpx.MockTransport(handler))
+
+    assert vectors == [[1.0]]
+    assert captured["auth"] == "Bearer test-key-123"
+
+
+@pytest.mark.parametrize("value", [None, "", "   ", "\t"])
+def test_no_auth_header_when_key_unset_or_blank(
+    monkeypatch: pytest.MonkeyPatch, value: str | None
+) -> None:
+    _clear_env(monkeypatch)
+    if value is not None:
+        monkeypatch.setenv("COHERENCE_EMBED_API_KEY", value)
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["auth"] = request.headers.get("authorization")
+        return httpx.Response(200, json={"data": [{"embedding": [1.0]}]})
+
+    embed_texts(["x"], transport=httpx.MockTransport(handler))
+
+    assert captured["auth"] is None
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_auth_failure_with_key_names_var_and_does_not_leak(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    _clear_env(monkeypatch)
+    secret = "sk-test-must-not-leak"
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", secret)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"error": "unauthorized"})
+
+    with pytest.raises(EmbedUnavailable) as excinfo:
+        embed_texts(["x"], transport=httpx.MockTransport(handler))
+
+    message = str(excinfo.value)
+    assert "COHERENCE_EMBED_API_KEY" in message
+    assert "COHERENCE_EMBED_URL" in message
+    assert "COHERENCE_EMBED_MODEL" in message
+    # the key value itself never appears in the message
+    assert secret not in message
+    # the raw status error is NOT chained: its request retains the header
+    assert excinfo.value.__cause__ is None
+    # and the secret appears nowhere in the formatted traceback
+    formatted = "".join(traceback.format_exception(type(excinfo.value), excinfo.value, None))
+    assert secret not in formatted
+
+
+def test_connect_error_with_key_set_does_not_chain(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", "test-key")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with pytest.raises(EmbedUnavailable) as excinfo:
+        embed_texts(["x"], transport=httpx.MockTransport(handler))
+
+    # no chained error whose .request would retain the Authorization header
+    assert excinfo.value.__cause__ is None
+    assert "COHERENCE_EMBED_URL" in str(excinfo.value)
+
+
+@pytest.mark.parametrize("bad", ["bad\nkey", "bad\rkey", "bad\tkey", "bad\x7fkey"])
+def test_control_characters_in_key_rejected_before_request(
+    monkeypatch: pytest.MonkeyPatch, bad: str
+) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", bad)
+    reached = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal reached
+        reached = True
+        return httpx.Response(200, json={"data": [{"embedding": [1.0]}]})
+
+    with pytest.raises(EmbedUnavailable) as excinfo:
+        embed_texts(["x"], transport=httpx.MockTransport(handler))
+
+    assert "COHERENCE_EMBED_API_KEY" in str(excinfo.value)
+    # the request was never sent (header-injection guard)
+    assert not reached
+
+
+def test_caller_supplied_client_keeps_its_own_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("COHERENCE_EMBED_API_KEY", "test-key")
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["auth"] = request.headers.get("authorization")
+        captured["sentinel"] = request.headers.get("x-sentinel")
+        return httpx.Response(200, json={"data": [{"embedding": [1.0]}]})
+
+    caller_client = httpx.Client(
+        transport=httpx.MockTransport(handler),
+        headers={"X-Sentinel": "keep-me"},
+    )
+    try:
+        embed_texts(["x"], client=caller_client)
+    finally:
+        caller_client.close()
+
+    # the request carried both the caller's header and the per-request Bearer
+    assert captured["sentinel"] == "keep-me"
+    assert captured["auth"] == "Bearer test-key"
+    # the caller's client object was not mutated
+    assert "authorization" not in caller_client.headers
 
 
 def test_malformed_body_missing_embedding_key_raises_embed_unavailable(
