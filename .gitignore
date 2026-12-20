@@ -236,3 +236,5 @@ skills.local.yaml
 # tests/fixtures/meaning/recorded_vectors.json) so the falsifiability ordering
 # test runs in CI with zero network. Regenerate against a live embed gear with
 # scripts/refresh_meaning_vectors.py after changing anchors or fixtures.
+
+.devague/questions/
