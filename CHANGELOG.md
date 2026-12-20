@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `COHERENCE_EMBED_API_KEY`: when set, every embeddings request (`meaning
+  score/compare/trend`, `investiture score/compare`, `assess`) authenticates
+  to the OpenAI-compatible `/v1/embeddings` endpoint with
+  `Authorization: Bearer <key>`. Unset or empty leaves requests
+  byte-identical to the unauthenticated case. The key is never logged, never
+  recorded in a measurement frame, and never interpolated into error
+  messages; on `401`/`403` the raw HTTP status error is not chained (its
+  retained request would expose the header) and the message names the
+  variable as the fix. A key containing control characters is rejected
+  before any request is sent (header-injection guard). See
+  `docs/specs/2026-12-20-embed-api-key-auth.md`.
+
 ## [0.6.1] - 2026-07-11
 
 ### Added
